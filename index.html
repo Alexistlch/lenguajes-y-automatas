@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lenguajes Formales y Autómatas</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --slate:      #708090;
+    --midnight:   #191970;
+    --steel:      #B0C4DE;
+    --snow:       #E8EDF2;
+    --midnight-d: #0f1050;
+    --midnight-l: #2a2d9e;
+    --text-main:  #1a1d2e;
+    --text-soft:  #4a5568;
+    --white:      #ffffff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--snow);
+    color: var(--text-main);
+    line-height: 1.7;
+  }
+
+  /* ── SIDEBAR NAV ─────────────────────────────────── */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    width: 260px; height: 100vh;
+    background: var(--midnight-d);
+    display: flex; flex-direction: column;
+    padding: 2rem 0;
+    z-index: 100;
+    overflow-y: auto;
+    transition: transform .3s ease;
+  }
+  .sidebar-logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .7rem; font-weight: 600;
+    letter-spacing: .12em;
+    color: var(--steel);
+    text-transform: uppercase;
+    padding: 0 1.5rem 1.5rem;
+    border-bottom: 1px solid rgba(176,196,222,.15);
+  }
+  .sidebar-logo span {
+    display: block;
+    font-size: 1.05rem;
+    color: var(--white);
+    margin-top: .25rem;
+    letter-spacing: .04em;
+  }
+  .nav-list { list-style: none; padding: 1.2rem 0; flex: 1; }
+  .nav-list li a {
+    display: flex; align-items: center; gap: .7rem;
+    padding: .55rem 1.5rem;
+    color: var(--steel);
+    text-decoration: none;
+    font-size: .82rem;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: background .2s, color .2s;
+    border-left: 3px solid transparent;
+  }
+  .nav-list li a:hover,
+  .nav-list li a.active {
+    background: rgba(176,196,222,.08);
+    color: var(--white);
+    border-left-color: var(--steel);
+  }
+  .nav-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    color: var(--slate);
+    min-width: 1.6rem;
+  }
+  .sidebar-footer {
+    padding: 1rem 1.5rem;
+    font-size: .7rem;
+    color: rgba(176,196,222,.4);
+    border-top: 1px solid rgba(176,196,222,.1);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── HAMBURGER ────────────────────────────────────── */
+  .hamburger {
+    display: none;
+    position: fixed; top: 1rem; left: 1rem; z-index: 200;
+    background: var(--midnight); border: none; border-radius: 6px;
+    padding: .5rem .65rem; cursor: pointer; flex-direction: column; gap: 4px;
+  }
+  .hamburger span { display: block; width: 22px; height: 2px; background: var(--white); border-radius: 2px; }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 90; }
+
+  /* ── MAIN CONTENT ─────────────────────────────────── */
+  .main {
+    margin-left: 260px;
+    min-height: 100vh;
+  }
+
+  /* ── HERO / TERMINAL ──────────────────────────────── */
+  .hero {
+    background: var(--midnight-d);
+    min-height: 480px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    padding: 5rem 3rem 4rem;
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(176,196,222,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(176,196,222,.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .hero-glow {
+    position: absolute; width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(42,45,158,.55) 0%, transparent 70%);
+    top: -150px; left: 50%; transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .hero-content { position: relative; text-align: center; max-width: 750px; }
+  .hero-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem; color: var(--steel); letter-spacing: .15em;
+    margin-bottom: 1.2rem; text-transform: uppercase;
+  }
+  .hero-eyebrow::before { content: '> '; color: var(--slate); }
+  .hero-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    font-weight: 700; color: var(--white);
+    line-height: 1.1; margin-bottom: 1rem;
+  }
+  .hero-title .accent { color: var(--steel); }
+  .hero-sub {
+    font-size: 1.05rem; color: rgba(176,196,222,.75);
+    max-width: 560px; margin: 0 auto 2.5rem;
+  }
+  .terminal-box {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(176,196,222,.15);
+    border-radius: 10px;
+    padding: 1.2rem 1.5rem;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .82rem;
+    color: var(--steel);
+    max-width: 520px; margin: 0 auto;
+  }
+  .terminal-box .t-line { margin-bottom: .3rem; }
+  .terminal-box .t-prompt { color: var(--slate); }
+  .terminal-box .t-green { color: #7ec897; }
+  .terminal-box .t-white { color: var(--white); }
+  .cursor {
+    display: inline-block; width: 9px; height: 14px;
+    background: var(--steel); vertical-align: text-bottom;
+    animation: blink 1.1s step-end infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* ── VIDEO SECTION ────────────────────────────────── */
+  .video-section {
+    background: var(--midnight-d);
+    padding: 0 3rem 3.5rem;
+    display: flex; justify-content: center;
+  }
+  .video-wrapper {
+    width: 100%; max-width: 820px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(176,196,222,.18);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .video-label {
+    background: rgba(15,16,80,.85);
+    border-bottom: 1px solid rgba(176,196,222,.12);
+    padding: .55rem 1rem;
+    display: flex; align-items: center; gap: .6rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem; color: var(--steel);
+  }
+  .video-label::before { content: '▶'; font-size: .65rem; color: #7ec897; }
+  .video-thumb {
+    position: relative; display: block;
+    width: 100%; aspect-ratio: 16/9;
+    background: #000;
+    cursor: pointer; text-decoration: none;
+    overflow: hidden;
+  }
+  .video-thumb img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform .35s ease, opacity .35s ease;
+    opacity: .85;
+  }
+  .video-thumb:hover img { transform: scale(1.03); opacity: 1; }
+  .video-play-btn {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 72px; height: 72px;
+    background: rgba(255,0,0,.9);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .2s ease, background .2s ease;
+    box-shadow: 0 4px 24px rgba(0,0,0,.5);
+  }
+  .video-thumb:hover .video-play-btn {
+    transform: translate(-50%, -50%) scale(1.1);
+    background: #ff0000;
+  }
+  .video-play-btn svg { margin-left: 5px; }
+  .video-caption {
+    background: rgba(15,16,80,.7);
+    padding: .7rem 1rem;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .82rem; color: rgba(176,196,222,.7);
+    text-align: center;
+  }
+  .video-caption span { color: var(--steel); }
+  @media (max-width: 860px) {
+    .video-section { padding: 0 1.5rem 2.5rem; }
+  }
+
+  /* ── INTRO SECTION ────────────────────────────────── */
+  .section {
+    padding: 4rem 3rem;
+    max-width: 900px;
+  }
+  .section + .section { padding-top: 0; }
+
+  .section-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; color: var(--slate);
+    text-transform: uppercase; letter-spacing: .14em;
+    margin-bottom: .6rem;
+  }
+  .section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.9rem; font-weight: 700;
+    color: var(--midnight); margin-bottom: 1.2rem;
+    line-height: 1.2;
+  }
+  .section-body p { color: var(--text-soft); margin-bottom: 1rem; font-size: .97rem; }
+  .section-body p:last-child { margin-bottom: 0; }
+
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, var(--steel), transparent);
+    margin: 0 3rem;
+    opacity: .4;
+  }
+
+  /* ── TEMARIO CARDS ────────────────────────────────── */
+  .temario {
+    padding: 4rem 3rem;
+    background: var(--white);
+  }
+  .temario-header { margin-bottom: 2.5rem; }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 1.5rem;
+  }
+  .card {
+    border: 1px solid rgba(112,128,144,.2);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: box-shadow .25s, transform .25s;
+    background: var(--snow);
+  }
+  .card:hover {
+    box-shadow: 0 8px 32px rgba(25,25,112,.1);
+    transform: translateY(-3px);
+  }
+  .card-header {
+    background: var(--midnight);
+    padding: 1.1rem 1.4rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .card-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; font-weight: 600;
+    color: var(--midnight);
+    background: var(--steel);
+    border-radius: 4px;
+    padding: .15rem .5rem;
+    white-space: nowrap;
+  }
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .95rem; font-weight: 600;
+    color: var(--white);
+  }
+  .card-body { padding: 1.4rem; }
+  .card-body p { font-size: .9rem; color: var(--text-soft); margin-bottom: 1rem; }
+  .subtemas { list-style: none; }
+  .subtemas li {
+    display: flex; align-items: flex-start; gap: .6rem;
+    font-size: .83rem; color: var(--text-soft);
+    padding: .35rem 0;
+    border-bottom: 1px solid rgba(112,128,144,.1);
+  }
+  .subtemas li:last-child { border-bottom: none; }
+  .subtemas li::before {
+    content: '›';
+    color: var(--slate);
+    font-weight: 700; margin-top: .05rem;
+    flex-shrink: 0;
+  }
+  .subtema-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem; color: var(--midnight-l);
+    font-weight: 600; flex-shrink: 0;
+    padding-top: .05rem;
+  }
+
+  /* ── DETAIL SECTIONS (per topic) ──────────────────── */
+  .topic-section {
+    padding: 4rem 3rem;
+    scroll-margin-top: 2rem;
+  }
+  .topic-section:nth-child(even) { background: var(--white); }
+
+  .topic-intro {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 1.5rem;
+  }
+  .topic-text p { font-size: .93rem; color: var(--text-soft); margin-bottom: .9rem; }
+  .info-box {
+    background: var(--midnight);
+    border-radius: 10px;
+    padding: 1.4rem;
+    align-self: start;
+  }
+  .info-box-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .75rem; font-weight: 600;
+    color: var(--steel); letter-spacing: .1em;
+    text-transform: uppercase; margin-bottom: .9rem;
+  }
+  .info-list { list-style: none; }
+  .info-list li {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .78rem; color: rgba(176,196,222,.8);
+    padding: .3rem 0;
+    border-bottom: 1px solid rgba(176,196,222,.1);
+  }
+  .info-list li:last-child { border-bottom: none; }
+  .info-list li span { color: var(--steel); font-weight: 600; }
+
+  .formula-box {
+    background: var(--midnight-d);
+    border: 1px solid rgba(176,196,222,.2);
+    border-radius: 8px;
+    padding: 1rem 1.3rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .85rem;
+    color: var(--steel);
+    margin: 1rem 0;
+    overflow-x: auto;
+  }
+
+  .subtopic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  .subtopic-card {
+    background: var(--midnight);
+    border-radius: 8px;
+    padding: 1.1rem;
+  }
+  .subtopic-card h4 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .82rem; font-weight: 600;
+    color: var(--steel); margin-bottom: .5rem;
+  }
+  .subtopic-card p { font-size: .8rem; color: rgba(176,196,222,.7); line-height: 1.55; }
+
+  /* ── TABLE ────────────────────────────────────────── */
+  .content-table {
+    width: 100%; border-collapse: collapse; margin-top: 1rem;
+    font-size: .85rem;
+  }
+  .content-table th {
+    background: var(--midnight); color: var(--steel);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600; font-size: .78rem;
+    letter-spacing: .06em; text-transform: uppercase;
+    padding: .7rem 1rem; text-align: left;
+  }
+  .content-table td {
+    padding: .65rem 1rem; color: var(--text-soft);
+    border-bottom: 1px solid rgba(112,128,144,.15);
+  }
+  .content-table tr:hover td { background: rgba(25,25,112,.04); }
+  .content-table code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .8rem; color: var(--midnight-l);
+  }
+
+  /* ── BADGE ────────────────────────────────────────── */
+  .badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem; font-weight: 600;
+    padding: .2rem .6rem; border-radius: 4px;
+    background: rgba(25,25,112,.1);
+    color: var(--midnight);
+    margin: .2rem;
+  }
+
+  /* ── FOOTER ────────────────────────────────────────── */
+  footer {
+    background: var(--midnight-d);
+    color: rgba(176,196,222,.5);
+    text-align: center;
+    padding: 2rem 3rem;
+    font-size: .78rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  footer span { color: var(--steel); }
+
+  /* ── RESPONSIVE ───────────────────────────────────── */
+  @media (max-width: 860px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .overlay.open { display: block; }
+    .hamburger { display: flex; }
+    .main { margin-left: 0; }
+    .hero { padding: 5rem 1.5rem 3rem; }
+    .section, .topic-section, .temario { padding: 3rem 1.5rem; }
+    .topic-intro { grid-template-columns: 1fr; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .divider { margin: 0 1.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .cursor { transition: none; animation: none; }
+  }
+
+  /* ── SIMULADOR AFD ────────────────────────────────── */
+  .simulator {
+    background: var(--midnight-d);
+    border-radius: 14px;
+    padding: 2rem;
+    margin-top: 2rem;
+    border: 1px solid rgba(176,196,222,.15);
+  }
+  .sim-header {
+    display: flex; align-items: center; gap: .7rem;
+    margin-bottom: .5rem;
+  }
+  .sim-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #7ec897;
+    box-shadow: 0 0 8px #7ec897;
+  }
+  .sim-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.05rem; font-weight: 600;
+    color: var(--white);
+  }
+  .sim-desc {
+    font-size: .85rem; color: rgba(176,196,222,.65);
+    margin-bottom: 1.5rem;
+  }
+
+  .sim-diagram {
+    background: rgba(255,255,255,.03);
+    border-radius: 10px;
+    padding: 1.2rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+  .sim-diagram svg { display: block; margin: 0 auto; }
+  .state-circle {
+    fill: rgba(176,196,222,.08);
+    stroke: var(--steel);
+    stroke-width: 2;
+    transition: fill .25s, stroke .25s, stroke-width .25s;
+  }
+  .state-circle.active {
+    fill: rgba(126,200,151,.25);
+    stroke: #7ec897;
+    stroke-width: 3;
+  }
+  .state-circle.accept-ring {
+    stroke: var(--steel);
+  }
+  .state-label {
+    fill: var(--white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    pointer-events: none;
+  }
+  .state-label.active-label { fill: #7ec897; font-weight: 700; }
+  .edge-line { stroke: rgba(176,196,222,.4); stroke-width: 1.5; fill: none; }
+  .edge-label {
+    fill: var(--steel);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    text-anchor: middle;
+  }
+  .start-arrow { stroke: var(--steel); stroke-width: 1.5; fill: none; }
+
+  .sim-controls {
+    display: flex; gap: .8rem; flex-wrap: wrap;
+    align-items: center; margin-bottom: 1.2rem;
+  }
+  .sim-input {
+    flex: 1; min-width: 180px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(176,196,222,.25);
+    border-radius: 8px;
+    padding: .65rem .9rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .9rem; color: var(--white);
+    outline: none;
+    transition: border-color .2s;
+  }
+  .sim-input:focus { border-color: var(--steel); }
+  .sim-input::placeholder { color: rgba(176,196,222,.4); }
+  .sim-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .85rem; font-weight: 600;
+    padding: .65rem 1.3rem;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: transform .15s, opacity .15s;
+  }
+  .sim-btn:active { transform: scale(.96); }
+  .sim-btn-run { background: var(--steel); color: var(--midnight-d); }
+  .sim-btn-run:hover { opacity: .88; }
+  .sim-btn-step { background: rgba(176,196,222,.15); color: var(--steel); }
+  .sim-btn-step:hover { background: rgba(176,196,222,.25); }
+  .sim-btn-reset { background: transparent; color: rgba(176,196,222,.6); border: 1px solid rgba(176,196,222,.25); }
+  .sim-btn-reset:hover { color: var(--white); border-color: var(--steel); }
+  .sim-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  .sim-trace {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .85rem;
+    color: var(--steel);
+    background: rgba(255,255,255,.03);
+    border-radius: 8px;
+    padding: .9rem 1.1rem;
+    min-height: 2.6rem;
+    margin-bottom: 1rem;
+    word-break: break-word;
+    line-height: 1.8;
+  }
+  .sim-trace .tok { display: inline-block; padding: .1rem .4rem; border-radius: 4px; margin: 0 .15rem; }
+  .sim-trace .tok-done { background: rgba(126,200,151,.15); color: #7ec897; }
+  .sim-trace .tok-current { background: rgba(176,196,222,.25); color: var(--white); font-weight: 700; }
+  .sim-trace .tok-pending { color: rgba(176,196,222,.35); }
+
+  .sim-result {
+    display: flex; align-items: center; gap: .8rem;
+    padding: .9rem 1.1rem;
+    border-radius: 8px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .9rem; font-weight: 600;
+    display: none;
+  }
+  .sim-result.show { display: flex; }
+  .sim-result.accepted { background: rgba(126,200,151,.12); color: #7ec897; border: 1px solid rgba(126,200,151,.3); }
+  .sim-result.rejected { background: rgba(255,99,99,.12); color: #ff6b6b; border: 1px solid rgba(255,99,99,.3); }
+  .sim-result.error { background: rgba(255,180,80,.12); color: #ffb450; border: 1px solid rgba(255,180,80,.3); }
+
+  .sim-meta {
+    display: flex; gap: 1.5rem; flex-wrap: wrap;
+    margin-top: 1rem; padding-top: 1rem;
+    border-top: 1px solid rgba(176,196,222,.1);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem; color: rgba(176,196,222,.55);
+  }
+  .sim-meta b { color: var(--steel); }
+  @media (max-width: 600px) {
+    .simulator { padding: 1.2rem; }
+    .sim-controls { flex-direction: column; align-items: stretch; }
+    .sim-btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ─────────────────────────────── -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    TecNM · Compiladores<br>
+    <span>Lenguajes Formales</span>
+  </div>
+  <ul class="nav-list">
+    <li><a href="#intro"><span class="nav-num">00</span>Introducción</a></li>
+    <li><a href="#temario"><span class="nav-num">··</span>Temario</a></li>
+    <li><a href="#t1"><span class="nav-num">01</span>Teoría de Lenguajes</a></li>
+    <li><a href="#t2"><span class="nav-num">02</span>Expresiones Regulares</a></li>
+    <li><a href="#t3"><span class="nav-num">03</span>Autómatas Finitos</a></li>
+    <li><a href="#t4"><span class="nav-num">04</span>Análisis Léxico</a></li>
+    <li><a href="#t5"><span class="nav-num">05</span>Análisis Sintáctico</a></li>
+    <li><a href="#t6"><span class="nav-num">06</span>Máquinas de Turing</a></li>
+  </ul>
+  <div class="sidebar-footer">© TecNM</div>
+</nav>
+<div class="overlay" id="overlay"></div>
+<button class="hamburger" id="hamburger" aria-label="Menú">
+  <span></span><span></span><span></span>
+</button>
+
+<!-- ── MAIN ────────────────────────────────── -->
+<main class="main">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">Teoria de Lenguajes Formales y Compiladores</p>
+      <h1 class="hero-title">
+        Lenguajes <span class="accent">Formales</span><br>& Autómatas
+      </h1>
+      <p class="hero-sub">
+        Una guía completa sobre la teoría que fundamenta el diseño y construcción de compiladores, intérpretes y procesadores de lenguaje.
+      </p>
+      <div class="terminal-box">
+        <div class="t-line"><span class="t-prompt">$ </span><span class="t-white">compile --source lenguaje.formal</span></div>
+        <div class="t-line"><span class="t-green">✓ Léxico analizado </span><span style="color:var(--slate)">→ tokens generados</span></div>
+        <div class="t-line"><span class="t-green">✓ Sintaxis validada </span><span style="color:var(--slate)">→ árbol derivado</span></div>
+        <div class="t-line"><span class="t-prompt">$ </span><span class="cursor"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIDEO INTRO -->
+  <div class="video-section">
+    <div class="video-wrapper">
+      <div class="video-label">Lenguajes Formales y Autómatas — Introducción</div>
+      <a class="video-thumb" href="https://youtu.be/z-jNafjIUMI" target="_blank" rel="noopener">
+        <img src="https://img.youtube.com/vi/z-jNafjIUMI/maxresdefault.jpg" alt="Lenguajes Formales y Autómatas">
+        <div class="video-play-btn">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+        </div>
+      </a>
+      <div class="video-caption">
+        Haz clic para ver el video en <span>YouTube</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTRODUCCIÓN -->
+  <section class="section" id="intro">
+    <p class="section-tag">// 00 — Introducción general</p>
+    <h2 class="section-title">¿Qué son los Lenguajes Formales?</h2>
+    <div class="section-body">
+      <p>
+        Un <strong>lenguaje formal</strong> es un conjunto de cadenas de símbolos construidas a partir de un alfabeto finito, siguiendo reglas precisas llamadas gramática formal. A diferencia de los lenguajes naturales como el español, los lenguajes formales no admiten ambigüedad: cada cadena es válida o no lo es, sin términos medios.
+      </p>
+      <p>
+        La teoría de lenguajes formales surgió en la década de 1950 gracias al lingüista y matemático Noam Chomsky, quien propuso la <strong>Jerarquía de Chomsky</strong>, clasificando los lenguajes en cuatro tipos según la complejidad de la gramática necesaria para generarlos: lenguajes regulares, libres de contexto, sensibles al contexto y recursivamente enumerables.
+      </p>
+      <p>
+        Esta teoría es el pilar fundamental en la construcción de <strong>compiladores e intérpretes</strong>: los programas que traducen código fuente escrito en lenguajes de alto nivel (como C++, Java o Python) a instrucciones que la máquina puede ejecutar. Sin la teoría de autómatas y lenguajes formales, herramientas como GCC, LLVM o el compilador de Java simplemente no existirían en su forma actual.
+      </p>
+      <p>
+        A lo largo de esta página estudiaremos los bloques fundamentales de esta teoría: desde los alfabetos y expresiones regulares hasta los autómatas finitos, las gramáticas libres de contexto y las máquinas de Turing, recorriendo el temario completo de la asignatura de Lenguajes y Autómatas.
+      </p>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- TEMARIO RESUMEN -->
+  <section class="temario" id="temario">
+    <div class="temario-header">
+      <p class="section-tag">// Mapa del curso</p>
+      <h2 class="section-title">Temario completo</h2>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-num">T·01</span>
+          <span class="card-title">Introducción a la Teoría de Lenguajes Formales</span>
+        </div>
+        <div class="card-body">
+          <p>Bases conceptuales: alfabetos, cadenas, lenguajes y la estructura de un compilador.</p>
+          <ul class="subtemas">
+            <li><span class="subtema-num">1.1</span>Alfabeto</li>
+            <li><span class="subtema-num">1.2</span>Cadenas</li>
+            <li><span class="subtema-num">1.3</span>Lenguajes, tipos y herramientas</li>
+            <li><span class="subtema-num">1.4</span>Estructura de un traductor</li>
+            <li><span class="subtema-num">1.5</span>Fases de un compilador</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-num">T·02</span>
+          <span class="card-title">Expresiones Regulares</span>
+        </div>
+        <div class="card-body">
+          <p>Notación algebraica para describir lenguajes regulares de forma compacta y precisa.</p>
+          <ul class="subtemas">
+            <li><span class="subtema-num">2.1</span>Definición formal de una ER</li>
+            <li><span class="subtema-num">2.2</span>Diseño de ER</li>
+            <li><span class="subtema-num">2.3</span>Aplicaciones en problemas reales</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-num">T·03</span>
+          <span class="card-title">Autómatas Finitos</span>
+        </div>
+        <div class="card-body">
+          <p>Modelos de cómputo abstractos que reconocen lenguajes regulares: deterministas y no deterministas.</p>
+          <ul class="subtemas">
+            <li><span class="subtema-num">3.1</span>Conceptos: Definición y Clasificación de AF</li>
+            <li><span class="subtema-num">3.2</span>Conversión AFND → AFD</li>
+            <li><span class="subtema-num">3.3</span>Representación de ER usando AFND</li>
+            <li><span class="subtema-num">3.4</span>Minimización de estados en un AF</li>
+            <li><span class="subtema-num">3.5</span>Aplicaciones (caso de estudio)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-num">T·04</span>
+          <span class="card-title">Análisis Léxico</span>
+        </div>
+        <div class="card-body">
+          <p>Primera fase del compilador: reconocimiento y clasificación de tokens en el código fuente.</p>
+          <ul class="subtemas">
+            <li><span class="subtema-num">4.1</span>Funciones del analizador léxico</li>
+            <li><span class="subtema-num">4.2</span>Componentes léxicos, patrones y lexemas</li>
+            <li><span class="subtema-num">4.3</span>Creación de tabla de tokens</li>
+            <li><span class="subtema-num">4.4</span>Errores léxicos</li>
+            <li><span class="subtema-num">4.5</span>Generadores de analizadores léxicos</li>
+            <li><span class="subtema-num">4.6</span>Aplicaciones (caso de estudio)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-num">T·05</span>
+          <span class="card-title">Análisis Sintáctico</span>
+        </div>
+        <div class="card-body">
+          <p>Segunda fase: verificación de la estructura gramatical mediante gramáticas libres de contexto.</p>
+          <ul class="subtemas">
+            <li><span class="subtema-num">5.1</span>Definición y clasificación de gramáticas</li>
+            <li><span class="subtema-num">5.2</span>Gramáticas Libres de Contexto (GLC)</li>
+            <li><span class="subtema-num">5.3</span>Árboles de derivación</li>
+            <li><span class="subtema-num">5.4</span>Formas normales de Chomsky</li>
+            <li><span class="subtema-num">5.5</span>Diagramas de sintaxis</li>
+            <li><span class="subtema-num">5.6</span>Eliminación de la ambigüedad</li>
+            <li><span class="subtema-num">5.7</span>Tipos de analizadores sintácticos</li>
+            <li><span class="subtema-num">5.8</span>Generación de matriz predictiva (FIRST y FOLLOW)</li>
+            <li><span class="subtema-num">5.9</span>Manejo de errores</li>
+            <li><span class="subtema-num">5.10</span>Generadores de analizadores sintácticos</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-num">T·06</span>
+          <span class="card-title">Máquinas de Turing</span>
+        </div>
+        <div class="card-body">
+          <p>Modelo computacional universal que define los límites teóricos de la computación.</p>
+          <ul class="subtemas">
+            <li><span class="subtema-num">6.1</span>Definición formal de MT</li>
+            <li><span class="subtema-num">6.2</span>Construcción modular de una MT</li>
+            <li><span class="subtema-num">6.3</span>Lenguajes aceptados por la MT</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── TEMA 1 ──────────────────────────────────────── -->
+  <section class="topic-section" id="t1">
+    <p class="section-tag">// Tema 01</p>
+    <h2 class="section-title">Introducción a la Teoría de Lenguajes Formales</h2>
+    <div class="topic-intro">
+      <div class="topic-text">
+        <p>La teoría de lenguajes formales estudia los <strong>sistemas de comunicación abstractos</strong> definidos matemáticamente. Para iniciar se deben comprender tres conceptos base: <em>alfabeto</em>, <em>cadena</em> y <em>lenguaje</em>.</p>
+        <p><strong>Alfabeto (Σ):</strong> Conjunto finito no vacío de símbolos. Ejemplo: Σ = {0, 1} para el binario, o Σ = {a, b, c, …, z} para texto.</p>
+        <p><strong>Cadena:</strong> Secuencia finita de símbolos tomados del alfabeto. La cadena vacía se denota con ε (épsilon) y tiene longitud 0. La longitud de una cadena w se escribe como |w|.</p>
+        <p><strong>Lenguaje:</strong> Cualquier subconjunto de Σ* (todas las cadenas posibles sobre Σ). Puede ser finito o infinito.</p>
+        <p>Un <strong>traductor</strong> es un programa que convierte un texto fuente en un texto destino. Su estructura incluye: análisis léxico, análisis sintáctico, análisis semántico, generación de código intermedio, optimización y generación de código final.</p>
+      </div>
+      <div class="info-box">
+        <p class="info-box-title">Fases de un compilador</p>
+        <ul class="info-list">
+          <li><span>1.</span> Análisis Léxico</li>
+          <li><span>2.</span> Análisis Sintáctico</li>
+          <li><span>3.</span> Análisis Semántico</li>
+          <li><span>4.</span> Generación Código Intermedio</li>
+          <li><span>5.</span> Optimización</li>
+          <li><span>6.</span> Generación Código Final</li>
+        </ul>
+      </div>
+    </div>
+    <div class="formula-box">
+      Σ* = { ε, a, b, aa, ab, ba, bb, aaa, … }  ← todas las cadenas sobre Σ = {a, b}<br>
+      L ⊆ Σ*  ← un lenguaje es un subconjunto de Σ*<br>
+      |aba| = 3,  |ε| = 0
+    </div>
+    <div class="subtopic-grid">
+      <div class="subtopic-card"><h4>Concatenación</h4><p>w · v: unir dos cadenas. Si w = "ab" y v = "cd", entonces wv = "abcd".</p></div>
+      <div class="subtopic-card"><h4>Potencia</h4><p>wⁿ: w concatenada n veces. w⁰ = ε, w¹ = w, w² = ww.</p></div>
+      <div class="subtopic-card"><h4>Reversa</h4><p>wᴿ: cadena invertida. Si w = "abc", wᴿ = "cba".</p></div>
+      <div class="subtopic-card"><h4>Clausura de Kleene</h4><p>Σ*: todas las cadenas posibles de longitud ≥ 0. Σ⁺: de longitud ≥ 1.</p></div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── TEMA 2 ──────────────────────────────────────── -->
+  <section class="topic-section" id="t2">
+    <p class="section-tag">// Tema 02</p>
+    <h2 class="section-title">Expresiones Regulares</h2>
+    <div class="topic-intro">
+      <div class="topic-text">
+        <p>Una <strong>Expresión Regular (ER)</strong> es una notación algebraica que describe de forma compacta los lenguajes regulares — el tipo más simple en la jerarquía de Chomsky.</p>
+        <p>Las ER son fundamentales en el análisis léxico: los tokens del lenguaje (identificadores, números, operadores) se definen mediante expresiones regulares y se implementan como autómatas finitos dentro del scanner.</p>
+        <p><strong>Definición inductiva:</strong> ε es una ER, cualquier símbolo a ∈ Σ es una ER, y si r y s son ER entonces r|s (unión), rs (concatenación) y r* (clausura) también lo son.</p>
+        <p>Las herramientas como <strong>lex/flex</strong> (Unix) o <strong>ANTLR</strong> toman expresiones regulares como entrada y generan automáticamente el código del analizador léxico.</p>
+      </div>
+      <div class="info-box">
+        <p class="info-box-title">Operadores principales</p>
+        <ul class="info-list">
+          <li><span>r | s</span> — Unión (r ó s)</li>
+          <li><span>r · s</span> — Concatenación</li>
+          <li><span>r*</span> — Clausura de Kleene (0 o más)</li>
+          <li><span>r+</span> — Clausura positiva (1 o más)</li>
+          <li><span>r?</span> — Opcional (0 ó 1)</li>
+          <li><span>[a-z]</span> — Clase de caracteres</li>
+        </ul>
+      </div>
+    </div>
+    <table class="content-table">
+      <thead>
+        <tr><th>ER</th><th>Descripción</th><th>Ejemplos de cadenas aceptadas</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>a*</code></td><td>Cero o más 'a'</td><td>ε, a, aa, aaa, …</td></tr>
+        <tr><td><code>(a|b)+</code></td><td>Una o más letras a ó b</td><td>a, b, ab, ba, aab, …</td></tr>
+        <tr><td><code>[0-9]+</code></td><td>Entero positivo</td><td>0, 1, 42, 100, …</td></tr>
+        <tr><td><code>[a-zA-Z_][a-zA-Z0-9_]*</code></td><td>Identificador</td><td>x, miVar, _temp2, …</td></tr>
+        <tr><td><code>0(0|1)*1</code></td><td>Empieza en 0, termina en 1 (binario)</td><td>01, 001, 0101, …</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── TEMA 3 ──────────────────────────────────────── -->
+  <section class="topic-section" id="t3">
+    <p class="section-tag">// Tema 03</p>
+    <h2 class="section-title">Autómatas Finitos</h2>
+    <div class="topic-intro">
+      <div class="topic-text">
+        <p>Un <strong>Autómata Finito (AF)</strong> es un modelo matemático de cómputo con memoria limitada que reconoce exactamente los lenguajes regulares. Consiste en un conjunto finito de estados, un alfabeto de entrada y una función de transición.</p>
+        <p>Existen dos variantes: el <strong>AFD (Autómata Finito Determinista)</strong>, donde cada estado tiene exactamente una transición por símbolo, y el <strong>AFND (No Determinista)</strong>, donde puede haber varias transiciones o transiciones vacías (ε-transiciones).</p>
+        <p>Aunque el AFND es más fácil de construir desde una ER, ambos modelos reconocen los mismos lenguajes. El proceso de conversión AFND → AFD se realiza mediante la <strong>construcción de subconjuntos</strong>, y la minimización reduce el AFD al mínimo número de estados.</p>
+      </div>
+      <div class="info-box">
+        <p class="info-box-title">Definición formal AFD</p>
+        <ul class="info-list">
+          <li><span>Q</span> — Conjunto finito de estados</li>
+          <li><span>Σ</span> — Alfabeto de entrada</li>
+          <li><span>δ: Q×Σ→Q</span> — Función de transición</li>
+          <li><span>q₀ ∈ Q</span> — Estado inicial</li>
+          <li><span>F ⊆ Q</span> — Estados de aceptación</li>
+        </ul>
+      </div>
+    </div>
+    <div class="subtopic-grid">
+      <div class="subtopic-card"><h4>Construcción de Thompson</h4><p>Método para construir un AFND a partir de una Expresión Regular mediante reglas inductivas para cada operador.</p></div>
+      <div class="subtopic-card"><h4>Construcción de subconjuntos</h4><p>Algoritmo para convertir un AFND en un AFD equivalente. Los estados del AFD son subconjuntos de estados del AFND.</p></div>
+      <div class="subtopic-card"><h4>Minimización de Hopcroft</h4><p>Algoritmo que reduce el AFD al mínimo número de estados equivalentes, fusionando estados indistinguibles.</p></div>
+      <div class="subtopic-card"><h4>ε-clausura</h4><p>Conjunto de estados alcanzables desde un estado dado usando solo transiciones vacías (ε). Clave en la conversión AFND→AFD.</p></div>
+    </div>
+    <div class="formula-box">
+      AFD M = (Q, Σ, δ, q₀, F)<br><br>
+      Ejemplo: AFD que acepta cadenas sobre {a,b} que terminan en 'ab'<br>
+      Q = {q0, q1, q2},  Σ = {a, b},  q₀ = q0,  F = {q2}<br>
+      δ(q0,a)=q1  δ(q0,b)=q0<br>
+      δ(q1,a)=q1  δ(q1,b)=q2<br>
+      δ(q2,a)=q1  δ(q2,b)=q0
+    </div>
+
+    <!-- ── SIMULADOR INTERACTIVO AFD ──────────────────── -->
+    <div class="simulator">
+      <div class="sim-header">
+        <span class="sim-dot"></span>
+        <span class="sim-title">Simulador de AFD — δ en ejecución</span>
+      </div>
+      <p class="sim-desc">
+        Escribe una cadena sobre Σ = {a, b} y observa cómo el autómata aplica la función de transición δ paso a paso para decidir si la cadena pertenece al lenguaje L = { w : w termina en "ab" }.
+      </p>
+
+      <div class="sim-diagram">
+        <svg id="afdSvg" viewBox="0 0 560 220" width="100%" style="max-width:560px">
+          <!-- flecha inicial -->
+          <line class="start-arrow" x1="10" y1="110" x2="58" y2="110" marker-end="url(#arrowHead)"></line>
+          <!-- aristas curvas -->
+          <!-- q0 -a-> q1 -->
+          <path class="edge-line" d="M 95,95 Q 175,55 255,95" marker-end="url(#arrowHead)"></path>
+          <text class="edge-label" x="175" y="58">a</text>
+          <!-- q0 -b-> q0 (self loop) -->
+          <path class="edge-line" d="M 65,80 C 45,30 105,30 85,80" marker-end="url(#arrowHead)"></path>
+          <text class="edge-label" x="75" y="22">b</text>
+          <!-- q1 -a-> q1 (self loop) -->
+          <path class="edge-line" d="M 265,80 C 245,30 305,30 285,80" marker-end="url(#arrowHead)"></path>
+          <text class="edge-label" x="275" y="22">a</text>
+          <!-- q1 -b-> q2 -->
+          <path class="edge-line" d="M 295,95 Q 375,55 455,95" marker-end="url(#arrowHead)"></path>
+          <text class="edge-label" x="375" y="58">b</text>
+          <!-- q2 -a-> q1 (curva regresando arriba) -->
+          <path class="edge-line" d="M 445,80 Q 375,-5 285,55" marker-end="url(#arrowHead)"></path>
+          <text class="edge-label" x="375" y="0" dy="10">a</text>
+          <!-- q2 -b-> q0 (curva larga abajo) -->
+          <path class="edge-line" d="M 460,130 Q 270,210 80,130" marker-end="url(#arrowHead)"></path>
+          <text class="edge-label" x="270" y="205">b</text>
+
+          <defs>
+            <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#B0C4DE"></path>
+            </marker>
+          </defs>
+
+          <!-- estados -->
+          <circle id="state-q0" class="state-circle" cx="80" cy="110" r="32"></circle>
+          <text id="label-q0" class="state-label" x="80" y="110">q0</text>
+
+          <circle id="state-q1" class="state-circle" cx="280" cy="110" r="32"></circle>
+          <text id="label-q1" class="state-label" x="280" y="110">q1</text>
+
+          <circle id="state-q2" class="state-circle" cx="480" cy="110" r="32"></circle>
+          <circle class="state-circle accept-ring" cx="480" cy="110" r="24" fill="none"></circle>
+          <text id="label-q2" class="state-label" x="480" y="110">q2</text>
+        </svg>
+      </div>
+
+      <div class="sim-controls">
+        <input type="text" id="afdInput" class="sim-input" placeholder="Escribe una cadena, ej: aabab" maxlength="20" autocomplete="off">
+        <button class="sim-btn sim-btn-run" id="afdRun">▶ Ejecutar completo</button>
+        <button class="sim-btn sim-btn-step" id="afdStep">⏭ Paso a paso</button>
+        <button class="sim-btn sim-btn-reset" id="afdReset">↺ Reiniciar</button>
+      </div>
+
+      <div class="sim-trace" id="afdTrace">Esperando una cadena de entrada sobre Σ = {a, b}…</div>
+
+      <div class="sim-result" id="afdResult"></div>
+
+      <div class="sim-meta" id="afdMeta">
+        <span>Estado actual: <b id="metaState">q0</b></span>
+        <span>Símbolos procesados: <b id="metaStep">0</b></span>
+        <span>Complejidad: <b>O(n)</b> — una transición por símbolo</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── TEMA 4 ──────────────────────────────────────── -->
+  <section class="topic-section" id="t4">
+    <p class="section-tag">// Tema 04</p>
+    <h2 class="section-title">Análisis Léxico</h2>
+    <div class="topic-intro">
+      <div class="topic-text">
+        <p>El <strong>análisis léxico</strong> es la primera fase del compilador. El componente que lo realiza se llama <em>lexer</em>, <em>scanner</em> o <em>analizador léxico</em>. Su tarea es leer el código fuente carácter por carácter y agrupar secuencias de caracteres en unidades con significado: los <strong>tokens</strong>.</p>
+        <p>Un <strong>token</strong> es un par (tipo, valor). Por ejemplo, la declaración <code>int x = 5;</code> produce los tokens: (palabra_reservada, "int"), (identificador, "x"), (operador, "="), (entero, "5"), (delimitador, ";").</p>
+        <p>El lexer actúa como cliente del parser sintáctico: cada vez que el parser necesita el siguiente símbolo, llama al lexer, que devuelve el próximo token. Los <strong>generadores de analizadores léxicos</strong> como <em>lex</em>, <em>flex</em> o <em>JFlex</em> automatizan la construcción del lexer a partir de especificaciones en ER.</p>
+      </div>
+      <div class="info-box">
+        <p class="info-box-title">Tipos de tokens comunes</p>
+        <ul class="info-list">
+          <li><span>KEYWORD</span> — if, while, for, int…</li>
+          <li><span>IDENT</span> — nombres de variables</li>
+          <li><span>INTEGER</span> — literales enteros</li>
+          <li><span>FLOAT</span> — literales decimales</li>
+          <li><span>STRING</span> — "cadenas de texto"</li>
+          <li><span>OP</span> — +, -, *, /, =, ==…</li>
+          <li><span>DELIM</span> — ; , ( ) { } [ ]</li>
+        </ul>
+      </div>
+    </div>
+    <p style="font-size:.9rem;color:var(--text-soft);margin-top:1.2rem;margin-bottom:.8rem">
+      Relación entre lexema, patrón y token:
+    </p>
+    <table class="content-table">
+      <thead>
+        <tr><th>Token</th><th>Patrón (ER)</th><th>Lexema ejemplo</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>KEYWORD</td><td><code>if|else|while|for|int|float</code></td><td>while</td></tr>
+        <tr><td>IDENT</td><td><code>[a-zA-Z_][a-zA-Z0-9_]*</code></td><td>contador</td></tr>
+        <tr><td>INTEGER</td><td><code>[0-9]+</code></td><td>42</td></tr>
+        <tr><td>FLOAT</td><td><code>[0-9]+\.[0-9]+</code></td><td>3.14</td></tr>
+        <tr><td>ASIGN</td><td><code>=</code></td><td>=</td></tr>
+        <tr><td>SEMI</td><td><code>;</code></td><td>;</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:1.2rem">
+      <span class="badge">lex/flex</span>
+      <span class="badge">JFlex</span>
+      <span class="badge">ANTLR</span>
+      <span class="badge">PLY (Python)</span>
+      <span class="badge">re2c</span>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── TEMA 5 ──────────────────────────────────────── -->
+  <section class="topic-section" id="t5">
+    <p class="section-tag">// Tema 05</p>
+    <h2 class="section-title">Análisis Sintáctico</h2>
+    <div class="topic-intro">
+      <div class="topic-text">
+        <p>El <strong>análisis sintáctico</strong> (o parsing) verifica que la secuencia de tokens producida por el léxico corresponde a una estructura gramatical válida del lenguaje fuente. Utiliza las <strong>Gramáticas Libres de Contexto (GLC)</strong> como formalismo.</p>
+        <p>Una GLC se define como G = (V, T, P, S) donde V son los no-terminales, T los terminales, P el conjunto de producciones y S el símbolo inicial. El parser construye el <strong>árbol de derivación (parse tree)</strong>, que muestra cómo la cadena de entrada se deriva a partir de S.</p>
+        <p>Existen dos grandes familias de parsers: los <strong>descendentes (LL)</strong>, que construyen el árbol de arriba hacia abajo, y los <strong>ascendentes (LR)</strong>, que lo construyen de abajo hacia arriba. Los parsers predictivos LL(1) requieren calcular los conjuntos <strong>FIRST</strong> y <strong>FOLLOW</strong> para construir la tabla de análisis.</p>
+      </div>
+      <div class="info-box">
+        <p class="info-box-title">Definición GLC</p>
+        <ul class="info-list">
+          <li><span>V</span> — No-terminales (variables)</li>
+          <li><span>T</span> — Terminales (tokens)</li>
+          <li><span>P</span> — Producciones A → α</li>
+          <li><span>S ∈ V</span> — Símbolo inicial</li>
+          <li><span>FIRST(A)</span> — Terminales con que inicia A</li>
+          <li><span>FOLLOW(A)</span> — Terminales que siguen a A</li>
+        </ul>
+      </div>
+    </div>
+    <div class="formula-box">
+      Gramática para expresiones aritméticas (sin ambigüedad):<br><br>
+      E  → E + T  |  T<br>
+      T  → T * F  |  F<br>
+      F  → ( E )  |  id<br><br>
+      Derivación de "id + id * id":<br>
+      E ⟹ E+T ⟹ T+T ⟹ F+T ⟹ id+T ⟹ id+T*F ⟹ id+F*F ⟹ id+id*F ⟹ id+id*id
+    </div>
+    <div class="subtopic-grid">
+      <div class="subtopic-card"><h4>Forma Normal de Chomsky</h4><p>Toda GLC puede transformarse en una donde cada producción tiene la forma A→BC o A→a. Simplifica algoritmos de análisis.</p></div>
+      <div class="subtopic-card"><h4>Ambigüedad</h4><p>Una gramática es ambigua si una cadena tiene más de un árbol de derivación. Los lenguajes de programación deben usar gramáticas no ambiguas.</p></div>
+      <div class="subtopic-card"><h4>Parser LL(1)</h4><p>Lee la entrada de izquierda a derecha (L), produce derivación más a la izquierda (L), con 1 símbolo de lookahead.</p></div>
+      <div class="subtopic-card"><h4>Parsers LR</h4><p>SLR, LALR(1) y LR(1) son más poderosos que LL. YACC/Bison generan parsers LALR(1) automáticamente.</p></div>
+      <div class="subtopic-card"><h4>Diagramas de sintaxis</h4><p>Representación gráfica (diagramas de trenes) de las reglas gramaticales. Usados en documentación de lenguajes como Pascal.</p></div>
+      <div class="subtopic-card"><h4>Recuperación de errores</h4><p>Técnicas como el modo pánico, frases o producciones de error que permiten al parser continuar después de un error sintáctico.</p></div>
+    </div>
+    <div style="margin-top:1.2rem">
+      <span class="badge">YACC / Bison</span>
+      <span class="badge">ANTLR</span>
+      <span class="badge">JavaCC</span>
+      <span class="badge">CUP</span>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ── TEMA 6 ──────────────────────────────────────── -->
+  <section class="topic-section" id="t6">
+    <p class="section-tag">// Tema 06</p>
+    <h2 class="section-title">Máquinas de Turing</h2>
+    <div class="topic-intro">
+      <div class="topic-text">
+        <p>La <strong>Máquina de Turing (MT)</strong>, propuesta por Alan Turing en 1936, es el modelo de cómputo más poderoso en la jerarquía de Chomsky. Puede simular cualquier algoritmo computable y define formalmente el concepto de <em>computación</em>.</p>
+        <p>Una MT opera sobre una cinta infinita dividida en celdas. Tiene una cabeza lectora/escritora que puede moverse a la izquierda o a la derecha. En cada paso, según el estado actual y el símbolo leído, la MT escribe un símbolo, se mueve y cambia de estado.</p>
+        <p>Los lenguajes reconocidos por las MT son los <strong>lenguajes recursivamente enumerables</strong> (Tipo 0 en la jerarquía de Chomsky). Si la MT siempre se detiene, el lenguaje es <strong>recursivo (decidible)</strong>. La noción de <em>decidibilidad</em> y la existencia de problemas indecidibles (como el <em>Halting Problem</em>) son consecuencias directas del estudio de las MT.</p>
+      </div>
+      <div class="info-box">
+        <p class="info-box-title">Definición formal MT</p>
+        <ul class="info-list">
+          <li><span>Q</span> — Estados finitos</li>
+          <li><span>Σ</span> — Alfabeto de entrada</li>
+          <li><span>Γ ⊇ Σ</span> — Alfabeto de la cinta</li>
+          <li><span>δ: Q×Γ→Q×Γ×{L,R}</span> — Transición</li>
+          <li><span>q₀</span> — Estado inicial</li>
+          <li><span>q_acc, q_rej</span> — Estados de halt</li>
+        </ul>
+      </div>
+    </div>
+    <div class="formula-box">
+      MT M = (Q, Σ, Γ, δ, q₀, q_acc, q_rej)<br><br>
+      Configuración: (q, w, i) — estado q, cinta w, cabeza en posición i<br><br>
+      Jerarquía de Chomsky:<br>
+      Tipo 3 — Regulares          ← AF<br>
+      Tipo 2 — Libres de Contexto ← AP (Autómata de Pila)<br>
+      Tipo 1 — Sensibles al Contexto<br>
+      Tipo 0 — Rec. Enumerables   ← MT
+    </div>
+    <div class="subtopic-grid">
+      <div class="subtopic-card"><h4>Construcción modular</h4><p>Las MT pueden construirse combinando subcomponentes: copiadoras, incrementadores, comparadores. Facilita el diseño de MT complejas.</p></div>
+      <div class="subtopic-card"><h4>MT Multitape</h4><p>Variante equivalente con múltiples cintas que simplifica el diseño. Puede ser simulada por una MT de una sola cinta.</p></div>
+      <div class="subtopic-card"><h4>MT No Determinista</h4><p>Equivalente en poder a la MT determinista, pero útil para modelar problemas NP (verificables en tiempo polinomial).</p></div>
+      <div class="subtopic-card"><h4>Problema de la parada</h4><p>El Halting Problem: no existe ninguna MT que determine, para toda MT M y entrada w, si M se detiene con w. Es el primer problema demostrado indecidible.</p></div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>Lenguajes Formales y Autómatas · <span>TecNM / TESH</span> · Ingeniería en Sistemas Computacionales</p>
+  </footer>
+
+</main>
+
+<script>
+  // Sidebar toggle (mobile)
+  const ham = document.getElementById('hamburger');
+  const sb  = document.getElementById('sidebar');
+  const ov  = document.getElementById('overlay');
+  ham.addEventListener('click', () => {
+    sb.classList.toggle('open');
+    ov.classList.toggle('open');
+  });
+  ov.addEventListener('click', () => {
+    sb.classList.remove('open');
+    ov.classList.remove('open');
+  });
+
+  // Active nav link on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks  = document.querySelectorAll('.nav-list a');
+  const observer  = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const link = document.querySelector(`.nav-list a[href="#${e.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { threshold: .3 });
+  sections.forEach(s => observer.observe(s));
+
+  // ── SIMULADOR AFD ──────────────────────────────────
+  // Modelo matemático formal: M = (Q, Σ, δ, q0, F)
+  (function () {
+    const Q = ['q0', 'q1', 'q2'];
+    const SIGMA = ['a', 'b'];
+    const F = ['q2'];
+    const q0 = 'q0';
+    // δ: función de transición Q × Σ → Q
+    const delta = {
+      q0: { a: 'q1', b: 'q0' },
+      q1: { a: 'q1', b: 'q2' },
+      q2: { a: 'q1', b: 'q0' }
+    };
+
+    const input   = document.getElementById('afdInput');
+    const btnRun  = document.getElementById('afdRun');
+    const btnStep = document.getElementById('afdStep');
+    const btnReset= document.getElementById('afdReset');
+    const trace   = document.getElementById('afdTrace');
+    const result  = document.getElementById('afdResult');
+    const metaState = document.getElementById('metaState');
+    const metaStep  = document.getElementById('metaStep');
+
+    let current = q0;
+    let pos = 0;
+    let chars = [];
+    let finished = false;
+
+    function highlightState(state) {
+      Q.forEach(s => {
+        document.getElementById('state-' + s).classList.toggle('active', s === state);
+        document.getElementById('label-' + s).classList.toggle('active-label', s === state);
+      });
+      metaState.textContent = state;
+    }
+
+    function renderTrace() {
+      let html = '';
+      chars.forEach((c, i) => {
+        let cls = i < pos ? 'tok-done' : (i === pos ? 'tok-current' : 'tok-pending');
+        html += `<span class="tok ${cls}">${c}</span>`;
+      });
+      trace.innerHTML = html || 'Esperando una cadena de entrada sobre Σ = {a, b}…';
+      metaStep.textContent = pos;
+    }
+
+    function showResult() {
+      result.classList.add('show');
+      if (F.includes(current)) {
+        result.className = 'sim-result show accepted';
+        result.innerHTML = `✓ ACEPTADA — δ* terminó en ${current} ∈ F. La cadena pertenece a L.`;
+      } else {
+        result.className = 'sim-result show rejected';
+        result.innerHTML = `✗ RECHAZADA — δ* terminó en ${current} ∉ F. La cadena no pertenece a L.`;
+      }
+    }
+
+    function resetSim(clearInput) {
+      current = q0;
+      pos = 0;
+      finished = false;
+      result.className = 'sim-result';
+      result.innerHTML = '';
+      highlightState(q0);
+      if (clearInput) { chars = []; trace.textContent = 'Esperando una cadena de entrada sobre Σ = {a, b}…'; metaStep.textContent = '0'; }
+      else { renderTrace(); }
+    }
+
+    function loadInput() {
+      const raw = input.value.trim();
+      if (!raw) return false;
+      const invalid = raw.split('').find(c => !SIGMA.includes(c));
+      if (invalid !== undefined) {
+        result.className = 'sim-result show error';
+        result.innerHTML = `⚠ Símbolo inválido "${invalid}" — el alfabeto es Σ = {a, b}.`;
+        return false;
+      }
+      chars = raw.split('');
+      pos = 0;
+      current = q0;
+      finished = false;
+      result.className = 'sim-result';
+      result.innerHTML = '';
+      highlightState(q0);
+      renderTrace();
+      return true;
+    }
+
+    function step() {
+      if (finished) return;
+      if (chars.length === 0) { if (!loadInput()) return; if (chars.length === 0) return; }
+      if (pos >= chars.length) {
+        finished = true;
+        showResult();
+        return;
+      }
+      const symbol = chars[pos];
+      current = delta[current][symbol];
+      pos++;
+      highlightState(current);
+      renderTrace();
+      if (pos >= chars.length) {
+        finished = true;
+        showResult();
+      }
+    }
+
+    btnRun.addEventListener('click', () => {
+      if (!loadInput()) return;
+      const run = () => {
+        if (pos < chars.length) {
+          step();
+          setTimeout(run, 420);
+        }
+      };
+      run();
+    });
+
+    btnStep.addEventListener('click', step);
+
+    btnReset.addEventListener('click', () => resetSim(true));
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); loadInput(); }
+    });
+
+    highlightState(q0);
+  })();
+</script>
+</body>
+</html>
